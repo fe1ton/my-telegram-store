@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Store App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body{
+    background:#0a0a0f;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    color:#e0e0e8;
+  }
+  .container{ padding:16px; padding-bottom:120px; }
+  .header{
+    font-size:30px; font-weight:700;
+    color:#c4b5fd;
+    margin-bottom:14px;
+  }
+
+  .card{
+    background: rgba(255,255,255,0.08);
+    border-radius:18px;
+    padding:14px;
+    margin-bottom:12px;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .card img{
+    width:100%;
+    height:160px;
+    border-radius:14px;
+    object-fit:cover;
+  }
+  .item-title{
+    font-size:20px;
+    margin-top:10px;
+    font-weight:600;
+    color:#fff;
+  }
+  .price-label{
+    background: rgba(255,255,255,0.15);
+    color:#c4b5fd;
+    border-radius:999px;
+    padding:8px 12px;
+    margin-top:6px;
+    display:inline-block;
+    font-size:17px;
+  }
+  .btn-main{
+    background:#c4b5fd;
+    color:#0a0a0f;
+    border:none;
+    padding:12px;
+    border-radius:20px;
+    font-size:17px;
+    font-weight:600;
+    margin-top:10px;
+    width:100%;
+    cursor:pointer;
+  }
+
+  #detailModal, #payModal{
+    position:fixed;
+    top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.96);
+    display:none;
+    padding:18px;
+    z-index:999;
+    overflow-y:auto;
+  }
+  .modal-inner{
+    background:#101018;
+    border-radius:22px;
+    padding:18px;
+  }
+  .close-btn{
+    font-size:26px;
+    text-align:right;
+    cursor:pointer;
+    color:#aaa;
+  }
+  .modal-title{
+    font-size:28px;
+    font-weight:700;
+    color:#c4b5fd;
+    margin:8px 0;
+  }
+  .modal-img{
+    width:100%;
+    border-radius:16px;
+    margin-top:8px;
+    height:200px;
+    object-fit:cover;
+  }
+  .modal-desc{
+    margin-top:10px;
+    font-size:16px;
+    opacity:0.8;
+    line-height:1.35;
+  }
+
+  .pay-option{
+    background: rgba(255,255,255,0.07);
+    border-radius:14px;
+    padding:12px;
+    margin-top:10px;
+    font-size:15px;
+    cursor:pointer;
+    border: 1px solid rgba(255,255,255,0.15);
+    color:#fff;
+  }
+  .pay-option.selected{
+    border-color:#c4b5fd;
+    background: rgba(196,181,253,0.15);
+  }
+  .separator{
+    margin-top:14px;
+    border-top:1px solid rgba(255,255,255,0.12);
+  }
+
+  .avatar{
+    width:96px; height:96px;
+    border-radius:50%;
+    margin:10px auto 6px;
+    display:block;
+    border:2px solid rgba(255,255,255,0.18);
+    object-fit:cover;
+  }
+  .profileBigBtn{
+    background:#c4b5fd;
+    color:#0a0a0f;
+    padding:14px;
+    border-radius:24px;
+    font-size:18px;
+    font-weight:600;
+    margin:14px 0 16px;
+    width:100%;
+    text-align:center;
+    cursor:pointer;
+    border:none;
+  }
+  .stats{ display:flex; gap:12px; }
+  .statBox{
+    flex:1;
+    background: rgba(255,255,255,0.08);
+    padding:14px;
+    border-radius:20px;
+    text-align:center;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .stat-num{ font-size:22px; font-weight:700; color:#fff; }
+  .stat-text{ opacity:.7; font-size:14px; margin-top:3px; }
+  .stat-spent{
+    background: rgba(34,197,94,0.18); /* зелёный полупрозрачный */
+    border-color: rgba(34,197,94,0.30);
+  }
+
+  .info-card{
+    background: rgba(255,255,255,0.08);
+    border-radius:18px;
+    padding:14px;
+    margin-bottom:12px;
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .info-card h3{ font-size:16px; margin-bottom:8px; }
+  .info-card p{ font-size:14px; opacity:.82; line-height:1.35; }
+
+  .bottom{
+    position:fixed;
+    bottom:0; left:0; right:0;
+    background: rgba(10,10,15,0.90);
+    backdrop-filter: blur(14px);
+    padding:8px 0 14px;
+    display:flex;
+    justify-content:space-around;
+    border-top:1px solid rgba(255,255,255,0.12);
+  }
+  .navBtn{
+    text-align:center;
+    font-size:11px;
+    color:#8a8ba3;
+    cursor:pointer;
+    user-select:none;
+  }
+  .navBtn.active{ color:#c4b5fd; }
+  .navBtn svg{ width:24px; height:24px; margin-bottom:3px; }
+
+  /* чтобы <a> выглядел как кнопка */
+  a.btn-main{ display:block; text-align:center; text-decoration:none; }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <!-- Каталог -->
+  <div id="catalogPage">
+    <div class="header">Каталог</div>
+    <div id="catalogList"></div>
+  </div>
+
+  <!-- Профиль -->
+  <div id="profilePage" style="display:none;">
+    <div class="header">Профиль</div>
+
+    <img class="avatar" id="tgAvatar" src="Arizonafoncatalog.jpg" alt="Аватар" />
+    <div style="text-align:center; margin-top:4px;">
+      <div id="profileName" style="font-size:20px; font-weight:600;">Username</div>
+      <div id="profileNick" style="opacity:.7; margin-top:2px;">@nickname</div>
+      <div id="profileId" style="opacity:.7; margin-top:2px;">ID: 000000</div>
+    </div>
+
+    <button class="profileBigBtn">📦 Мои покупки</button>
+
+    <div class="stats">
+      <div class="statBox">
+        <div class="stat-num" id="profileCount">0</div>
+        <div class="stat-text">Всего покупок</div>
+      </div>
+      <div class="statBox stat-spent">
+        <div class="stat-num" id="profileSpent">0 ₽</div>
+        <div class="stat-text">Потрачено</div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px; background: rgba(255,255,255,0.07); border-radius:20px; padding:12px; border: 1px solid rgba(255,255,255,0.12);">
+      <div style="font-size:16px; font-weight:600; margin-bottom:8px;">📦 Мои покупки</div>
+      <div id="purchasesList" style="opacity:0.78;">У вас пока нет покупок</div>
+    </div>
+  </div>
+
+  <!-- Инфо -->
+  <div id="infoPage" style="display:none;">
+    <div class="header">Информация</div>
+
+    <div class="info-card">
+      <h3>📁 Политика конфиденциальности</h3>
+      <p>
+        Мы уважаем вашу приватность. Приложение получает только данные, которые Telegram передаёт мини-приложению
+        (например, имя и ID пользователя). Данные о покупках сохраняются на вашем устройстве (локально) для удобства
+        и не отправляются третьим лицам без необходимости. Мы не продаём и не передаём ваши персональные данные.
+      </p>
+    </div>
+
+    <div class="info-card">
+      <h3>📜 Условия использования</h3>
+      <p>
+        Используя приложение, вы соглашаетесь с условиями. Все товары являются цифровыми. Возврат и обмен регулируются
+        правилами продавца. Пользователь несёт ответственность за корректное использование приобретённых материалов и
+        соблюдение правил сторонних сервисов/проектов.
+      </p>
+    </div>
+
+    <div class="info-card">
+      <h3>📞 Поддержка</h3>
+      <p>
+        Если возникли вопросы по оплате или доступу — напишите в поддержку:<br>
+        Telegram: <b>@support_username</b><br>
+        Email: <b>support@example.com</b>
+      </p>
+    </div>
+
+    <div class="info-card">
+      <h3>📱 О приложении</h3>
+      <p>
+        Версия: <b>1.0.0</b><br>
+        Магазин проектов SAMP/CRMP в формате Telegram Mini App.<br>
+        Все права защищены.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<!-- Модалка товара -->
+<div id="detailModal">
+  <div class="modal-inner">
+    <div class="close-btn" onclick="closeDetail()">✖️</div>
+    <div class="modal-title" id="mvName"></div>
+    <img id="mvImg" class="modal-img" />
+    <div class="price-label" id="mvPrice"></div>
+    <div class="modal-desc" id="mvDesc"></div>
+    <button class="btn-main" onclick="openPay()">Купить</button>
+  </div>
+</div>
+
+<!-- Модалка оплаты -->
+<div id="payModal">
+  <div class="modal-inner">
+    <div class="close-btn" onclick="closePay()">✖️</div>
+
+    <div class="modal-title">Оформление заказа</div>
+    <div id="payProduct" style="opacity:.85; margin-top:4px;"></div>
+
+    <div style="margin-top:12px; font-size:16px;">Способ оплаты</div>
+
+    <div class="pay-option selected" onclick="selectPay(this,'sbp')">🇷🇺 СБП — Система быстрых платежей</div>
+    <div class="pay-option" onclick="selectPay(this,'cards')">💳 Карты — Переводом</div>
+    <div class="pay-option" onclick="selectPay(this,'kaspi')">🇰🇿 Kaspi — Переводом</div>
+    <div class="pay-option" onclick="selectPay(this,'bycards')">🇧🇾 Карты — Переводом</div>
+
+    <div class="separator"></div>
+
+    <div style="margin-top:10px; font-size:16px;">
+      Стоимость продукта: <span id="payCost"></span>
+    </div>
+    <div style="margin-top:4px; font-size:16px;">
+      Комиссия сервиса (7%): <span id="payFee"></span>
+    </div>
+    <div style="margin-top:6px; font-size:20px; font-weight:700;">
+      К оплате: <span id="payTotal"></span>
+    </div>
+
+    <a href="#" id="payLink" class="btn-main" style="margin-top:12px;" onclick="return payNow(event)">Оплатить</a>
+    <button class="btn-main" style="background:transparent; color:#c4b5fd; border:1px solid #c4b5fd; margin-top:8px;" onclick="closePay()">Отмена</button>
+  </div>
+</div>
+
+<!-- Нижнее меню -->
+<div class="bottom">
+  <div class="navBtn active" onclick="showPage('catalogPage', this)">
+    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>
+    Каталог
+  </div>
+  <div class="navBtn" onclick="showPage('profilePage', this)">
+    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.418 0-8 2.239-8 5v1h16v-1c0-2.761-3.582-5-8-5z"/></svg>
+    Профиль
+  </div>
+  <div class="navBtn" onclick="showPage('infoPage', this)">
+    <svg fill="currentColor" viewBox="0 0 24 24"><path d="M11 17h2v-6h-2v6zm1-14C6.48 3 2 7.48 2 13s4.48 10 10 10 10-4.48 10-10S17.52 3 12 3z"/></svg>
+    Инфо
+  </div>
+</div>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+
+  // =========================
+  // 1) ВСТАВЬ СВОИ РАБОЧИЕ ССЫЛКИ ТУТ
+  // =========================
+  const PAY_URLS = {
+    sbp:   "https://YOUR-SBP-LINK-HERE",
+    cards: "https://YOUR-CARDS-LINK-HERE",
+    kaspi: "https://YOUR-KASPI-LINK-HERE",
+    bycards:"https://YOUR-BYCARDS-LINK-HERE"
+  };
+
+  // товары
+  const products = [
+    {name:'Arizona',      price:250, desc:'Описание Arizona',      img:'Arizonafoncatalog.jpg'},
+    {name:'RADMIR',       price:320, desc:'Описание RADMIR',       img:'RADMIRfoncatalog.jpg'},
+    {name:'Online RP',    price:280, desc:'Описание Online RP',    img:'Onlinerpfoncatalog.jpg'},
+    {name:'Black Russia', price:400, desc:'Описание Black Russia', img:'Blackrussiafoncatalog.jpg'},
+    {name:'Amazing RP',   price:350, desc:'Описание Amazing RP',   img:'Amazingrpfoncatalog.jpg'},
+    {name:'Cyber City',   price:300, desc:'Описание Cyber City',   img:'Cybercityfoncatalog.jpg'},
+    {name:'Galaxy RP',    price:370, desc:'Описание Galaxy RP',    img:'Galaxyrpfoncatalog.jpg'}
+  ];
+
+  // состояние
+  let selectedProduct = null;
+  let selectedPayMethod = "sbp"; // ✅ ВОТ ЭТОГО НЕ ХВАТАЛО!
+  let purchases = [];
+
+  // =========================
+  // Telegram профиль
+  // =========================
+  function fillProfileFromTelegram(){
+    const u = tg.initDataUnsafe?.user;
+    if(!u) return;
+
+    document.getElementById("profileName").innerText = u.first_name || "User";
+    document.getElementById("profileNick").innerText = u.username ? "@"+u.username : "";
+    document.getElementById("profileId").innerText = "ID: " + (u.id ?? "");
+    if(u.photo_url){
+      document.getElementById("tgAvatar").src = u.photo_url;
+    }
+  }
+
+  // =========================
+  // Сохранение между заходами
+  // =========================
+  function loadPurchases(){
+    const raw = localStorage.getItem("purchases_v1");
+    if(raw){
+      try { purchases = JSON.parse(raw) || []; } catch { purchases = []; }
+    }
+    updateProfileUI();
+  }
+  function savePurchases(){
+    localStorage.setItem("purchases_v1", JSON.stringify(purchases));
+  }
+
+  // =========================
+  // Каталог
+  // =========================
+  function renderCatalog(){
+    const list = document.getElementById("catalogList");
+    list.innerHTML = "";
+    products.forEach((p,i)=>{
+      list.innerHTML += `
+        <div class="card">
+          <img src="${p.img}" alt="${p.name}">
+          <div class="item-title">${p.name}</div>
+          <div class="price-label">от ${p.price} ₽</div>
+          <button class="btn-main" onclick="openDetail(${i})">Подробнее →</button>
+        </div>
+      `;
+    });
+  }
+
+  // =========================
+  // Товар
+  // =========================
+  function openDetail(i){
+    selectedProduct = products[i];
+    document.getElementById("mvName").innerText = selectedProduct.name;
+    document.getElementById("mvImg").src = selectedProduct.img;
+    document.getElementById("mvPrice").innerText = selectedProduct.price + " ₽";
+    document.getElementById("mvDesc").innerText = selectedProduct.desc;
+    document.getElementById("detailModal").style.display = "block";
+  }
+  function closeDetail(){
+    document.getElementById("detailModal").style.display = "none";
+  }
+
+  // =========================
+  // Оплата
+  // =========================
+  function openPay(){
+    if(!selectedProduct) return;
+    closeDetail();
+
+    selectedPayMethod = "sbp"; // дефолт
+    // подсветка дефолтного варианта
+    document.querySelectorAll(".pay-option").forEach(x=>x.classList.remove("selected"));
+    document.querySelectorAll(".pay-option")[0].classList.add("selected");
+
+    document.getElementById("payProduct").innerText =
+      selectedProduct.name + " — " + selectedProduct.price + " ₽";
+
+    updatePayTotals();
+    updatePayLink();
+
+    document.getElementById("payModal").style.display = "block";
+  }
+  function closePay(){
+    document.getElementById("payModal").style.display = "none";
+  }
+
+  function selectPay(el, method){
+    selectedPayMethod = method;
+    document.querySelectorAll(".pay-option").forEach(x=>x.classList.remove("selected"));
+    el.classList.add("selected");
+    updatePayLink();
+  }
+
+  function updatePayTotals(){
+    const cost = selectedProduct.price;
+    const fee = Math.ceil(cost * 0.07);
+    const total = cost + fee;
+    document.getElementById("payCost").innerText = cost + " ₽";
+    document.getElementById("payFee").innerText = fee + " ₽";
+    document.getElementById("payTotal").innerText = total + " ₽";
+  }
+
+  function buildPayUrl(){
+    const base = PAY_URLS[selectedPayMethod] || PAY_URLS.sbp;
+    // добавим параметры (если тебе не надо — можешь удалить)
+    const cost = selectedProduct.price;
+    const fee = Math.ceil(cost * 0.07);
+    const total = cost + fee;
+
+    // если base уже содержит ?, корректно допишем
+    const sep = base.includes("?") ? "&" : "?";
+    return base + sep + "item=" + encodeURIComponent(selectedProduct.name) + "&amount=" + encodeURIComponent(total);
+  }
+
+  function updatePayLink(){
+    const url = buildPayUrl();
+    document.getElementById("payLink").href = url;
+  }
+
+  // Открытие ссылки оплаты правильно в Telegram
+  function payNow(e){
+    e.preventDefault();
+    const url = buildPayUrl();
+
+    // откроет во внешнем браузере/встроенно (в зависимости от Telegram)
+    tg.openLink(url);
+
+    // после оплаты обычно нужно подтверждение от тебя/бота.
+    // пока просто сохраняем покупку как "оформлена" (можешь поменять на "ожидает")
+    purchases.push({
+      name: selectedProduct.name,
+      price: selectedProduct.price,
+      date: new Date().toISOString(),
+      payMethod: selectedPayMethod
+    });
+    savePurchases();
+    updateProfileUI();
+    closePay();
+    return false;
+  }
+
+  // =========================
+  // Профиль UI
+  // =========================
+  function updateProfileUI(){
+    document.getElementById("profileCount").innerText = purchases.length;
+    const sum = purchases.reduce((a,x)=>a + (Number(x.price)||0), 0);
+    document.getElementById("profileSpent").innerText = sum + " ₽";
+
+    const list = document.getElementById("purchasesList");
+    if(purchases.length === 0){
+      list.innerText = "У вас пока нет покупок";
+      return;
+    }
+    list.innerHTML = purchases
+      .slice().reverse()
+      .map(p=>`<div style="margin:6px 0;">• ${p.name} — ${p.price} ₽ <span style="opacity:.6; font-size:12px;">(${p.payMethod})</span></div>`)
+      .join("");
+  }
+
+  // =========================
+  // Навигация
+  // =========================
+  function showPage(id, btn){
+    document.querySelectorAll(".navBtn").forEach(n=>n.classList.remove("active"));
+    btn.classList.add("active");
+
+    document.getElementById("catalogPage").style.display = "none";
+    document.getElementById("profilePage").style.display = "none";
+    document.getElementById("infoPage").style.display = "none";
+    document.getElementById(id).style.display = "block";
+  }
+
+  // init
+  renderCatalog();
+  fillProfileFromTelegram();
+  loadPurchases();
+</script>
+</body>
+</html>
+
